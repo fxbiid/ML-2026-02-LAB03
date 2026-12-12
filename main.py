@@ -2,9 +2,11 @@ import argparse
 from pathlib import Path
 
 import numpy as np
+from sklearn.model_selection import cross_validate
 
 from src.datos import cargar_rostros, preparar_particiones
 from src.embeddings import crear_embeddings
+from src.ensambles import crear_pipelines
 
 
 def probar_embeddings(x_train, y_train, folds):
@@ -21,12 +23,34 @@ def probar_embeddings(x_train, y_train, folds):
             print(f"Fold {numero} - {nombre}: {fotos} fotos, {componentes} componentes")
 
 
+def probar_ensambles(x_train, y_train, folds):
+    for nombre, algoritmo, modelo in crear_pipelines(y_train):
+        # En cada fold se vuelven a ajustar el embedding y el clasificador.
+        resultados = cross_validate(
+            modelo,
+            x_train,
+            y_train,
+            cv=folds,
+            scoring=["f1_macro", "accuracy"],
+            error_score="raise",
+        )
+        f1 = resultados["test_f1_macro"]
+        accuracy = resultados["test_accuracy"].mean()
+        print(
+            f"{nombre} + {algoritmo} | Macro-F1 CV: {f1.mean():.4f} "
+            f"± {f1.std():.4f} | Accuracy CV: {accuracy:.4f}"
+        )
+
+
 def main():
-    parser = argparse.ArgumentParser(description="Preparar las particiones del Laboratorio 3.")
+    parser = argparse.ArgumentParser(description="Preparar datos y probar modelos del Laboratorio 3.")
     parser.add_argument("--base", choices=["olivetti", "lfw", "ambas"], default="ambas")
     parser.add_argument("--cache", help="Carpeta de datos de scikit-learn.")
     parser.add_argument(
         "--probar-embeddings", action="store_true", help="Probar PCA, LDA y Fisherfaces en cada fold."
+    )
+    parser.add_argument(
+        "--probar-ensambles", action="store_true", help="Evaluar los nueve modelos en los folds de TRAIN."
     )
     args = parser.parse_args()
 
@@ -48,6 +72,8 @@ def main():
         print("Fotos de validación por fold:", [len(validacion) for _, validacion in folds])
         if args.probar_embeddings:
             probar_embeddings(pixeles[train], etiquetas[train], folds)
+        if args.probar_ensambles:
+            probar_ensambles(pixeles[train], etiquetas[train], folds)
 
 
 if __name__ == "__main__":
