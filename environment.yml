@@ -5,6 +5,8 @@ dependencies:
   - python=3.11
   - numpy
   - pandas
+  - matplotlib
   - joblib>=1.4
-  - scikit-learn
+  - scikit-learn=1.9.1
+  - streamlit>=1.66
   - pillow

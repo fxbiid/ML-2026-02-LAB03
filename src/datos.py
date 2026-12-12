@@ -6,10 +6,10 @@ from sklearn.model_selection import StratifiedKFold, train_test_split
 SEMILLA = 42
 
 
-def cargar_rostros(base, cache=None):
+def cargar_imagenes(base, cache=None):
     if base == "olivetti":
         datos = fetch_olivetti_faces(data_home=cache, shuffle=True, random_state=SEMILLA)
-        return datos.data, datos.target
+        return datos.images, datos.target
 
     if base != "lfw":
         raise ValueError(f"Base desconocida: {base}")
@@ -19,7 +19,12 @@ def cargar_rostros(base, cache=None):
     orden = np.argsort(-frecuencias, kind="stable")
     seleccion = np.isin(datos.target, ids[orden[:50]])
     _, etiquetas = np.unique(datos.target[seleccion], return_inverse=True)
-    return datos.data[seleccion], etiquetas
+    return datos.images[seleccion], etiquetas
+
+
+def cargar_rostros(base, cache=None):
+    imagenes, etiquetas = cargar_imagenes(base, cache)
+    return imagenes.reshape(len(imagenes), -1), etiquetas
 
 
 def preparar_particiones(etiquetas):
