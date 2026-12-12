@@ -4,5 +4,7 @@ channels:
 dependencies:
   - python=3.11
   - numpy
+  - pandas
+  - joblib>=1.4
   - scikit-learn
   - pillow

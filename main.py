@@ -4,6 +4,7 @@ from pathlib import Path
 import numpy as np
 from sklearn.model_selection import cross_validate
 
+from src.busquedas import buscar_hiperparametros
 from src.datos import cargar_rostros, preparar_particiones
 from src.embeddings import crear_embeddings
 from src.ensambles import crear_pipelines
@@ -52,9 +53,18 @@ def main():
     parser.add_argument(
         "--probar-ensambles", action="store_true", help="Evaluar los nueve modelos en los folds de TRAIN."
     )
+    parser.add_argument(
+        "--buscar", action="store_true", help="Comparar GridSearchCV y RandomizedSearchCV en TRAIN."
+    )
+    parser.add_argument(
+        "--simultaneas", type=int, default=1, help="Cantidad de búsquedas que se ejecutan a la vez."
+    )
     args = parser.parse_args()
+    if not 1 <= args.simultaneas <= 18:
+        parser.error("--simultaneas debe estar entre 1 y 18.")
 
-    salida = Path(__file__).resolve().parent / "resultados" / "particiones"
+    resultados = Path(__file__).resolve().parent / "resultados"
+    salida = resultados / "particiones"
     salida.mkdir(parents=True, exist_ok=True)
     bases = ("olivetti", "lfw") if args.base == "ambas" else (args.base,)
     for base in bases:
@@ -74,6 +84,10 @@ def main():
             probar_embeddings(pixeles[train], etiquetas[train], folds)
         if args.probar_ensambles:
             probar_ensambles(pixeles[train], etiquetas[train], folds)
+        if args.buscar:
+            buscar_hiperparametros(
+                pixeles[train], etiquetas[train], folds, resultados / "busquedas" / base, args.simultaneas
+            )
 
 
 if __name__ == "__main__":
